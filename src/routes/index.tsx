@@ -4,7 +4,7 @@ import {
   MessagesSquare, Bookmark, Cloud, Search, Wand2, Settings, SunMoon, SquarePen,
   Ghost, History, Info, Paperclip, ArrowUp, FileText, Download, Forward, X, Archive, Trash2,
 } from "lucide-react";
-import { SettingsPanel, defaultSettings, type Settings } from "@/components/SettingsPanel";
+import { SettingsPanel, defaultSettings, type Settings as AppSettings } from "@/components/SettingsPanel";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -54,8 +54,8 @@ function Index() {
   const [saved, setSaved] = useState<Msg[]>([]);
   const [cloud, setCloud] = useState<{ name: string; size: string }[]>([{ name: "tarix.pdf", size: "2.3 MB" }]);
   const [secret, setSecret] = useState(false);
-  const [st, setSt] = useState<Settings>(defaultSettings);
-  const setS = (p: Partial<Settings>) => setSt((o) => ({ ...o, ...p }));
+  const [st, setSt] = useState<AppSettings>(defaultSettings);
+  const setS = (p: Partial<AppSettings>) => setSt((o) => ({ ...o, ...p }));
   useEffect(() => { try { const v = localStorage.getItem("settings"); if (v) setSt({ ...defaultSettings, ...JSON.parse(v) }); } catch {} }, []);
   useEffect(() => { localStorage.setItem("settings", JSON.stringify(st)); }, [st]);
   const sunset = st.wallpaper === "sunset";
