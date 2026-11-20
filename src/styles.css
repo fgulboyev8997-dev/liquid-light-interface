@@ -153,3 +153,42 @@
     color: var(--color-foreground);
   }
 }
+
+:root {
+  --glass-bg: oklch(1 0 0 / 0.08);
+  --glass-strong: oklch(1 0 0 / 0.14);
+  --glass-border: oklch(1 0 0 / 0.22);
+  --glass-highlight: oklch(1 0 0 / 0.45);
+  --ink: oklch(0.98 0.005 250);
+  --ink-soft: oklch(0.98 0.005 250 / 0.62);
+  --tint: oklch(0.72 0.16 235);
+  --tint-2: oklch(0.7 0.18 290);
+  --bubble-out: linear-gradient(135deg, oklch(0.68 0.17 240), oklch(0.6 0.2 265));
+  --scene: radial-gradient(60% 50% at 15% 20%, oklch(0.55 0.2 260 / .9), transparent 70%),
+    radial-gradient(45% 45% at 85% 15%, oklch(0.65 0.2 330 / .7), transparent 70%),
+    radial-gradient(50% 55% at 70% 90%, oklch(0.6 0.16 190 / .75), transparent 70%),
+    radial-gradient(40% 40% at 30% 85%, oklch(0.7 0.17 60 / .5), transparent 70%),
+    oklch(0.16 0.04 270);
+}
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-tint: var(--tint);
+  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Manrope", sans-serif;
+}
+@utility scene { background: var(--scene); }
+@utility glass {
+  background: linear-gradient(160deg, var(--glass-strong), var(--glass-bg));
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 oklch(1 0 0 / .06), 0 20px 50px -20px oklch(0 0 0 / .55);
+}
+@utility glass-pill {
+  background: oklch(1 0 0 / 0.1);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid oklch(1 0 0 / 0.18);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .35);
+}
+@utility bubble-out { background: var(--bubble-out); box-shadow: inset 0 1px 0 oklch(1 0 0 / .35), 0 10px 25px -10px oklch(0.6 0.2 260 / .7); }
+@keyframes drift { 0%,100% { transform: translate(0,0) scale(1);} 50% { transform: translate(3%, -2%) scale(1.08);} }
+@utility animate-drift { animation: drift 18s ease-in-out infinite; }
