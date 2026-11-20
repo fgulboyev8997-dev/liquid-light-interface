@@ -19,8 +19,8 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Msg = { id: number; from?: string; text: string; t: string; me?: boolean; file?: { name: string; size: string } };
-type Chat = { id: number; n: string; i: string; c: string; u?: number; group?: boolean; archived?: boolean; msgs: Msg[] };
+type Msg = { id: number; from?: string | undefined; text: string; t: string; me?: boolean; file?: { name: string; size: string } };
+type Chat = { id: number; n: string; i: string; c: string; u?: number | undefined; group?: boolean; archived?: boolean; msgs: Msg[] };
 
 const now = () => new Date().toTimeString().slice(0, 5);
 let uid = 100;
