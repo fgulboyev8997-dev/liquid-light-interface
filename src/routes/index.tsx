@@ -4,6 +4,7 @@ import {
   MessagesSquare, Bookmark, Cloud, Search, Wand2, Settings, SunMoon, SquarePen,
   Ghost, History, Info, Paperclip, ArrowUp, FileText, Download, Forward, X, Archive, Trash2,
 } from "lucide-react";
+import { SettingsPanel, defaultSettings, type Settings } from "@/components/SettingsPanel";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -53,12 +54,17 @@ function Index() {
   const [saved, setSaved] = useState<Msg[]>([]);
   const [cloud, setCloud] = useState<{ name: string; size: string }[]>([{ name: "tarix.pdf", size: "2.3 MB" }]);
   const [secret, setSecret] = useState(false);
-  const [sunset, setSunset] = useState(false);
+  const [st, setSt] = useState<Settings>(defaultSettings);
+  const setS = (p: Partial<Settings>) => setSt((o) => ({ ...o, ...p }));
+  useEffect(() => { try { const v = localStorage.getItem("settings"); if (v) setSt({ ...defaultSettings, ...JSON.parse(v) }); } catch {} }, []);
+  useEffect(() => { localStorage.setItem("settings", JSON.stringify(st)); }, [st]);
+  const sunset = st.wallpaper === "sunset";
+  const setSunset = (v: boolean) => setS({ wallpaper: v ? "sunset" : "ocean" });
+  const name = st.name;
   const [modal, setModal] = useState<null | "settings" | "new" | { forward: Msg }>(null);
   const [toast, setToast] = useState("");
   const [aiQ, setAiQ] = useState("");
   const [aiLog, setAiLog] = useState<string[]>(["Salom! Men yordamchingizman. Savol bering."]);
-  const [name, setName] = useState("Muhammad");
   const [newName, setNewName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -77,7 +83,12 @@ function Index() {
   const open = (id: number) => { setActiveId(id); setChats((cs) => cs.map((c) => (c.id === id ? { ...c, u: undefined } : c))); };
   const fakeReply = (chatId: number) => setTimeout(() => {
     const c = chats.find((x) => x.id === chatId);
-    push(chatId, { id: uid++, from: c?.group ? "Aziz aka" : undefined, text: replies[Math.floor(Math.random() * replies.length)]!, t: now() });
+    const text = replies[Math.floor(Math.random() * replies.length)]!;
+    push(chatId, { id: uid++, from: c?.group ? "Aziz aka" : undefined, text, t: now() });
+    if (c && (c.group ? st.notifGroups : st.notifPrivate)) {
+      notify(st.notifPreview ? `${c.n}: ${text}` : `${c.n}: yangi xabar`);
+      if (st.notifSound) { try { const a = new AudioContext(); const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.12); } catch {} }
+    }
   }, 1200);
 
   const send = () => {
@@ -124,7 +135,8 @@ function Index() {
 
   return (
     <div data-scene={sunset ? "sunset" : undefined} className="relative h-screen overflow-hidden scene font-sans text-ink">
-      <div className="pointer-events-none absolute inset-0 animate-drift scene opacity-60 blur-3xl" />
+      <div className={`pointer-events-none absolute inset-0 ${st.animations ? "animate-drift" : ""}`} />
+      <div className="pointer-events-none absolute inset-0 scene opacity-60 blur-3xl" />
       <input ref={fileRef} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) attach(f); e.target.value = ""; }} />
       <div className="relative flex h-full gap-3 p-3">
         <nav className="glass flex w-16 flex-col items-center gap-2 rounded-[28px] py-4">
@@ -196,7 +208,7 @@ function Index() {
             <div className="mx-auto w-fit glass-pill rounded-full px-3 py-1 text-xs text-ink-soft">Bugun</div>
             {cur.msgs.map((m) => (
               <div key={m.id} className={`group animate-pop flex items-end gap-2 ${m.me ? "flex-row-reverse" : ""}`}>
-                <div className={`max-w-lg px-4 py-2.5 ${m.me ? "bubble-out rounded-3xl rounded-br-md" : "glass rounded-3xl rounded-bl-md"}`}>
+                <div style={{ fontSize: st.textSize }} className={`max-w-lg px-4 py-2.5 ${m.me ? "bubble-out" : "glass"} ${st.bubbleRound ? (m.me ? "rounded-3xl rounded-br-md" : "rounded-3xl rounded-bl-md") : "rounded-lg"}`}>
                   {m.from && <div className="text-xs font-semibold text-tint">{m.from}</div>}
                   <p>{m.text}</p>
                   {m.file && (
@@ -219,7 +231,7 @@ function Index() {
           </div>
           <div className="flex items-center gap-2 p-4">
             <button title="Fayl biriktirish" onClick={() => fileRef.current?.click()} className="glass-pill grid h-12 w-12 place-items-center rounded-full"><Paperclip className="h-5 w-5" /></button>
-            <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Xabar yozing…  /clear, /ai" className="glass-pill h-12 flex-1 rounded-full bg-transparent px-5 text-ink outline-none placeholder:text-ink-soft focus:ring-2 focus:ring-tint/60" />
+            <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (st.sendByEnter ? !e.shiftKey : e.ctrlKey)) send(); }} placeholder="Xabar yozing…  /clear, /ai" className="glass-pill h-12 flex-1 rounded-full bg-transparent px-5 text-ink outline-none placeholder:text-ink-soft focus:ring-2 focus:ring-tint/60" />
             <button title="Yuborish" onClick={send} disabled={!text.trim()} className="bubble-out grid h-12 w-12 place-items-center rounded-full transition active:scale-90 disabled:opacity-50"><ArrowUp className="h-5 w-5" /></button>
           </div>
         </main>
@@ -274,19 +286,15 @@ function Index() {
         )}
       </div>
 
-      {modal && (
+      {modal === "settings" && <SettingsPanel s={st} set={setS} onClose={() => setModal(null)} notify={notify} onLogout={() => { localStorage.removeItem("settings"); setSt(defaultSettings); setModal(null); notify("Hisobdan chiqildi"); }} />}
+      {modal && modal !== "settings" && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 backdrop-blur-sm" onClick={() => setModal(null)}>
           <div className="glass w-96 animate-pop rounded-[28px] p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold">{modal === "settings" ? "Sozlamalar" : modal === "new" ? "Yangi suhbat" : "Kimga ulashish?"}</h3>
+              <h3 className="text-lg font-semibold">{modal === "new" ? "Yangi suhbat" : "Kimga ulashish?"}</h3>
               <button onClick={() => setModal(null)} className="glass-pill grid h-8 w-8 place-items-center rounded-full"><X className="h-4 w-4" /></button>
             </div>
-            {modal === "settings" && <div className="space-y-3 text-sm">
-              <label className="block">Ism<input value={name} onChange={(e) => setName(e.target.value)} className="glass-pill mt-1 w-full rounded-full bg-transparent px-4 py-2 outline-none" /></label>
-              <button onClick={() => setSunset(!sunset)} className="glass-pill flex w-full justify-between rounded-full px-4 py-2"><span>Fon</span><span className="text-tint">{sunset ? "Quyosh botishi" : "Okean"}</span></button>
-              <button onClick={() => setSecret(!secret)} className="glass-pill flex w-full justify-between rounded-full px-4 py-2"><span>Maxfiy rejim</span><span className="text-tint">{secret ? "Yoniq" : "O'chiq"}</span></button>
-            </div>}
-            {modal === "new" && <form onSubmit={(e) => { e.preventDefault(); const n = newName.trim(); if (!n) return; const id = uid++; setChats((cs) => [{ id, n, i: n.slice(0, 2).toUpperCase(), c: "from-cyan-400 to-blue-600", msgs: [] }, ...cs]); setActiveId(id); setView("chats"); setNewName(""); setModal(null); }}>
+                        {modal === "new" && <form onSubmit={(e) => { e.preventDefault(); const n = newName.trim(); if (!n) return; const id = uid++; setChats((cs) => [{ id, n, i: n.slice(0, 2).toUpperCase(), c: "from-cyan-400 to-blue-600", msgs: [] }, ...cs]); setActiveId(id); setView("chats"); setNewName(""); setModal(null); }}>
               <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Ism yoki guruh nomi" className="glass-pill w-full rounded-full bg-transparent px-4 py-2.5 outline-none placeholder:text-ink-soft" />
               <button className="bubble-out mt-3 w-full rounded-full py-2.5 font-semibold">Yaratish</button>
             </form>}
